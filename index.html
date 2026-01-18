@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Maker | Create with Gemini</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Quicksand:wght@600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
+            color: #0c4a6e;
+            min-height: 100vh;
+        }
+
+        .font-en {
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .character-container {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: white transparent transparent;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .btn-main {
+            background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-main:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(2, 132, 199, 0.3);
+            filter: brightness(1.1);
+        }
+
+        .btn-copy {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-copy:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .prompt-area {
+            scrollbar-width: thin;
+            scrollbar-color: #7dd3fc transparent;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-lg my-8">
+        
+        <!-- ヘッダー・キャラクター -->
+        <header class="text-center mb-10">
+            <h1 class="font-en text-5xl font-bold text-white mb-8 tracking-tight drop-shadow-md">Prompt Maker</h1>
+            
+            <div class="character-container flex flex-col items-center">
+                <!-- 吹き出し -->
+                <div class="speech-bubble relative bg-white px-8 py-5 rounded-[2rem] shadow-lg mb-6 border-b-4 border-sky-100">
+                    <p id="message" class="text-sky-600 font-bold leading-relaxed">
+                        今日は何を作る？<br>ふわっとしたアイディアでもいいよ！
+                    </p>
+                </div>
+
+                <!-- まん丸な雲のキャラ -->
+                <div class="w-28 h-28 relative drop-shadow-xl">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="48" fill="#FFFFFF" />
+                        <circle cx="32" cy="45" r="3.5" fill="#38bdf8" />
+                        <circle cx="68" cy="45" r="3.5" fill="#38bdf8" />
+                        <path d="M40 62 Q50 70 60 62" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round" />
+                    </svg>
+                </div>
+            </div>
+        </header>
+
+        <!-- メインカード -->
+        <main class="glass rounded-[3rem] p-8 md:p-10 shadow-2xl">
+            <div class="space-y-6">
+                <div>
+                    <label for="idea" class="block text-sm font-bold text-sky-900/60 uppercase tracking-widest mb-3 ml-2">作りたいもの</label>
+                    <input type="text" id="idea" 
+                        placeholder="" 
+                        class="w-full bg-white border-2 border-sky-100 rounded-2xl px-6 py-5 focus:outline-none focus:border-sky-400 transition-all text-gray-700 placeholder-sky-200 text-lg shadow-inner">
+                </div>
+
+                <button onclick="makePrompt()" class="btn-main w-full py-5 rounded-2xl text-white font-bold text-xl shadow-lg">
+                    プロンプトを作成する
+                </button>
+            </div>
+
+            <!-- 結果表示エリア -->
+            <div id="result" class="hidden mt-12 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div class="relative">
+                    <div class="absolute -top-3 left-6 px-3 bg-white text-sky-500 text-[10px] font-bold uppercase tracking-widest rounded-full border border-sky-100">
+                        Optimized Prompt for Gemini
+                    </div>
+                    <textarea id="output" readonly 
+                        class="prompt-area w-full h-56 bg-sky-50/50 border-2 border-sky-100 rounded-[2rem] p-6 text-sm text-sky-900/70 leading-relaxed focus:outline-none resize-none shadow-inner"></textarea>
+                </div>
+
+                <!-- 大きくなったコピーボタン -->
+                <div class="relative">
+                    <button onclick="copyText()" class="btn-copy w-full py-5 rounded-2xl text-white font-bold text-xl shadow-lg flex items-center justify-center gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3" />
+                        </svg>
+                        最強のプロンプトをコピー！
+                    </button>
+                    
+                    <div id="copy-toast" class="hidden absolute inset-0 bg-white/95 border-2 border-emerald-400 rounded-2xl flex items-center justify-center text-emerald-600 font-bold text-lg animate-bounce">
+                        コピー成功！Geminiへ貼り付けてね
+                    </div>
+                </div>
+
+                <div class="bg-white/40 p-5 rounded-2xl border border-white/60">
+                    <p class="text-[11px] text-sky-800/80 leading-relaxed text-center font-bold">
+                        このプロンプトには、Geminiの能力を120%引き出すための<br>
+                        特殊な指示（Role & Design Tokens）が組み込まれています。
+                    </p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="mt-12 text-center text-white/60 text-[10px] tracking-[0.3em] uppercase font-bold">
+            &copy; Prompt Maker
+        </footer>
+    </div>
+
+    <script>
+        function makePrompt() {
+            const idea = document.getElementById('idea').value.trim();
+            const message = document.getElementById('message');
+            const result = document.getElementById('result');
+            const output = document.getElementById('output');
+
+            if (!idea) {
+                message.innerHTML = "何かキーワードを<br>教えてほしいな！";
+                return;
+            }
+
+            message.innerHTML = "準備できたよ！<br>Geminiを驚かせちゃおう！";
+
+            // 究極に最適化されたプロンプトテンプレート
+            const finalPrompt = `あなたは世界最高レベルのフルスタックエンジニアであり、AppleやVercelのような洗練されたUI/UXを設計する天才デザイナーです。
+以下のアイディアに基づき、圧倒的に高品質なシングルページのウェブアプリケーションを制作してください。
+
+【プロジェクト名】
+「${idea}」
+
+【技術仕様と必須要件】
+1. 完全自己完結型: すべてのHTML, CSS, JavaScriptを1つのファイル内に完全に記述してください。
+2. 先鋭的なUIデザイン: Tailwind CSSを使用し、以下の要素を取り入れてください。
+   - 美しいタイポグラフィ（Noto Sans JP, Inter等）
+   - システムテーマ（ダーク/ライト）に対応、または洗練されたモダンな配色
+   - 適度な余白、高級感のあるシャドウ、大きな角丸（rounded-2xl〜3xl）
+3. 完璧なレスポンシブ: スマートフォンでの操作を第一に考えたUI（モバイルファースト）にしつつ、PC閲覧でも美しいレイアウト。
+4. インタラクティブUX: 
+   - Lucide-react等のモダンなアイコンライブラリをCDN経由で使用。
+   - ボタン、入力、状態遷移には、心地よいCSS TransitionやFramer Motion風のアニメーションを実装。
+   - 空の状態、成功、エラー時のフィードバックを視覚的に表現。
+5. アクセシビリティ: 直感的に操作でき、視認性が高い設計。
+
+Gemini、あなたの持てる知能のすべてを注ぎ込み、この${idea}というアイディアを、実用的かつ芸術的な作品へと昇華させてください。制作開始！`;
+
+            output.value = finalPrompt;
+            result.classList.remove('hidden');
+            
+            setTimeout(() => {
+                result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function copyText() {
+            const output = document.getElementById('output');
+            const toast = document.getElementById('copy-toast');
+            
+            output.select();
+            document.execCommand('copy');
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2000);
+        }
+
+        document.getElementById('idea').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                makePrompt();
+            }
+        });
+    </script>
+</body>
+</html>
